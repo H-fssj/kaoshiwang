@@ -1,0 +1,59 @@
+{% extends "study/base.html" %}
+{% load study_tags %}
+
+{% block title %}收藏 · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="page-eyebrow">Favorites</p>
+        <h1 class="page-title">收藏</h1>
+        <p class="page-subtitle">把值得反复看的题收藏起来，可以单独组一组收藏练习。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{% url 'practice_setup' %}?source=favorites">
+            <i class="bi bi-play-fill"></i> 只练收藏
+        </a>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title">共 {{ total_count }} 道收藏</h2>
+            <p class="panel-subtitle">按收藏时间倒序排列。</p>
+        </div>
+    </div>
+    {% if total_count %}
+        <div class="list-stack">
+            {% for favorite in page_obj %}
+                <div class="panel question-list-card">
+                    {% include "study/partials/question_meta.html" with question=favorite.question %}
+                    <p class="question-excerpt">{{ favorite.question.stem|plain_text:110 }}</p>
+                    <div class="question-list-footer">
+                        <span>收藏于 {{ favorite.created_at|date:"m月d日 H:i" }}</span>
+                        {% if not favorite.question.is_active %}
+                            <span class="subtle-pill">已停用</span>
+                        {% endif %}
+                        <form method="post" action="{% url 'toggle_favorite' favorite.question_id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{% url 'favorites' %}">
+                            <button type="submit" class="btn btn-sm btn-ghost">
+                                <i class="bi bi-star"></i> 取消收藏
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% include "study/partials/pagination.html" %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-star"></i></div>
+            <h2>还没有收藏的题目</h2>
+            <p>在练习或考试回顾里点一下星标，就可以把题目留在这里。</p>
+            <a class="btn btn-primary" href="{% url 'practice_setup' %}">开始练习</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

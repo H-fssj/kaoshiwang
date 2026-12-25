@@ -1,0 +1,7 @@
+<div class="question-meta">
+    <span class="badge-type type-{{ question.type }}">{{ question.get_type_display }}</span>
+    <span class="meta-pill"><i class="bi bi-folder2"></i>{{ question.category.name }}</span>
+    {% for tag in question.tags.all %}
+        <span class="tag-chip">#{{ tag.name }}</span>
+    {% endfor %}
+</div>

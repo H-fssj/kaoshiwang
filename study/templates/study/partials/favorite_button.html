@@ -1,0 +1,8 @@
+<form class="favorite-form" method="post" action="{% url 'toggle_favorite' question.pk %}" hx-post="{% url 'toggle_favorite' question.pk %}" hx-target="this" hx-swap="outerHTML">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit" class="favorite-btn {% if is_favorite %}is-favorite{% endif %}" aria-pressed="{{ is_favorite|yesno:'true,false' }}" title="{% if is_favorite %}取消收藏{% else %}收藏本题{% endif %}">
+        <i class="bi {% if is_favorite %}bi-star-fill{% else %}bi-star{% endif %}"></i>
+        <span>{% if is_favorite %}已收藏{% else %}收藏{% endif %}</span>
+    </button>
+</form>

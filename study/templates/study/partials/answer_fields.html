@@ -1,0 +1,63 @@
+<div class="answer-fields">
+    {% if display.type == "single" %}
+        <div class="option-list">
+            {% for option in display.options %}
+                <label class="option-card">
+                    <input type="radio" name="choice" value="{{ option.label }}" {% if option.selected %}checked{% endif %}>
+                    <span class="option-marker">{{ option.label }}</span>
+                    <span class="option-text">{{ option.text_html|safe }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    {% elif display.type == "multiple" %}
+        <p class="form-note mb-2">多选题：请选出所有正确选项。</p>
+        <div class="option-list">
+            {% for option in display.options %}
+                <label class="option-card">
+                    <input type="checkbox" name="choices" value="{{ option.label }}" {% if option.selected %}checked{% endif %}>
+                    <span class="option-marker">{{ option.label }}</span>
+                    <span class="option-text">{{ option.text_html|safe }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    {% elif display.type == "true_false" %}
+        <div class="option-list">
+            {% for option in display.options %}
+                <label class="option-card">
+                    <input type="radio" name="tf_value" value="{{ option.label }}" {% if option.selected %}checked{% endif %}>
+                    <span class="option-text">{{ option.text_html|safe }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    {% elif display.type == "fill" %}
+        <div class="fill-grid">
+            {% for blank in display.blanks %}
+                <div class="fill-row">
+                    <label for="blank-{{ blank.index }}">第 {{ blank.index }} 空</label>
+                    <input type="text" id="blank-{{ blank.index }}" name="blank_{{ blank.index }}" value="{{ blank.value }}" autocomplete="off" placeholder="请输入答案">
+                </div>
+            {% endfor %}
+        </div>
+    {% elif display.type == "short" %}
+        <div class="mb-2">
+            <label for="answer-text" class="form-label">你的作答</label>
+            <textarea id="answer-text" name="answer_text" class="form-control" rows="6" placeholder="在此输入你的答案，也可以只上传图片…">{{ display.short_text }}</textarea>
+        </div>
+        <div class="image-upload-field">
+            <label for="answer-images" class="form-label">上传图片 <span class="muted small">（可选，最多 {{ MAX_ANSWER_IMAGES }} 张）</span></label>
+            {% if display.short_images %}
+                <div class="existing-images">
+                    {% for image in display.short_images %}
+                        <div class="existing-image">
+                            <img src="{{ image }}" alt="已上传的作答图片">
+                            <label><input type="checkbox" name="remove_image" value="{{ forloop.counter0 }}"> 移除</label>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <input type="file" id="answer-images" name="images" class="form-control image-input" accept="image/*,.heic,.heif" multiple>
+            <div class="image-preview" aria-live="polite"></div>
+            <div class="helptext">支持 JPG、PNG、WebP、HEIC；最多 {{ MAX_ANSWER_IMAGES }} 张。提交后对照参考答案自评对错。</div>
+        </div>
+    {% endif %}
+</div>

@@ -1,0 +1,128 @@
+{% extends "study/base.html" %}
+
+{% block title %}考试结果 · {{ session.title }} · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="page-eyebrow">Exam result</p>
+        <h1 class="page-title">考试结果</h1>
+        <p class="page-subtitle">{{ session.title }} · 交卷于 {{ session.submitted_at|date:"m月d日 H:i" }}{% if time_used_display %} · 用时 {{ time_used_display }}{% endif %}</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-primary" href="{% url 'wrongbook' %}">
+            <i class="bi bi-journal-x"></i> 错题本
+        </a>
+        <a class="btn btn-primary" href="{% url 'exam_list' %}">返回考试列表</a>
+    </div>
+</div>
+
+{% if session.timed_out %}
+    <div class="alert alert-warning" role="status">
+        <i class="bi bi-alarm"></i> 考试时间已到，系统已自动交卷。
+    </div>
+{% endif %}
+
+<div class="panel">
+    <div class="exam-score">
+        <div>
+            <div class="stat-label">本卷得分</div>
+            <div class="exam-score-main">
+                <span class="exam-score-number">{{ earned_points }}</span>
+                <span class="exam-score-total">/ {{ session.total_points }} 分</span>
+            </div>
+            <div class="exam-score-note">
+                正确 {{ correct_count }} 题 · 错误 {{ wrong_count }} 题{% if pending_count %} · 待自评 {{ pending_count }} 题{% endif %}
+            </div>
+            {% if pending_count %}
+                <div class="feedback-banner pending mt-3 mb-0" role="status">
+                    <i class="bi bi-hourglass-split"></i>
+                    <div>
+                        <p class="feedback-title">还有 {{ pending_count }} 道简答题等待自评</p>
+                        <p class="feedback-note">对照参考答案自行判定后，分数会同步更新，错题也会加入错题本。</p>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+        <div>
+            <div class="info-grid">
+                <div class="info-tile">
+                    <div class="info-tile-label">考试时长</div>
+                    <div class="info-tile-value">{{ session.duration_minutes }} 分钟</div>
+                </div>
+                <div class="info-tile">
+                    <div class="info-tile-label">交卷方式</div>
+                    <div class="info-tile-value">{% if session.timed_out %}自动交卷{% else %}手动交卷{% endif %}</div>
+                </div>
+                <div class="info-tile">
+                    <div class="info-tile-label">开始时间</div>
+                    <div class="info-tile-value">{{ session.started_at|date:"m月d日 H:i" }}</div>
+                </div>
+                <div class="info-tile">
+                    <div class="info-tile-label">满分</div>
+                    <div class="info-tile-value">{{ session.total_points }} 分</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="section-gap">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-1">
+        <div>
+            <h2 class="panel-title">逐题解析</h2>
+            <p class="panel-subtitle">下面是每道题的作答、正确答案和解析。</p>
+        </div>
+    </div>
+
+    {% for entry in review_items %}
+        <div class="panel review-card" id="item-{{ entry.item.pk }}">
+            <div class="review-head">
+                <span class="review-number">{{ entry.item.order }}</span>
+                <span class="badge-type type-{{ entry.question.type }}">{{ entry.question.get_type_display }}</span>
+                <span class="meta-pill"><i class="bi bi-award"></i> {{ entry.item.points }} 分</span>
+                {% if entry.pending %}
+                    <span class="review-status pending">待自评</span>
+                {% elif not entry.answered %}
+                    <span class="review-status wrong">未作答</span>
+                {% elif entry.item.is_correct %}
+                    <span class="review-status correct">正确</span>
+                {% else %}
+                    <span class="review-status wrong">错误</span>
+                {% endif %}
+                {% include "study/partials/favorite_button.html" with question=entry.question is_favorite=entry.is_favorite next=request.get_full_path %}
+            </div>
+            <div class="review-stem markdown-body">{{ entry.display.stem_html|safe }}</div>
+            {% include "study/partials/review_answer.html" with display=entry.display %}
+
+            {% if entry.pending %}
+                <form method="post" action="{% url 'exam_item_assess' session.pk entry.item.pk %}" class="self-assess-box">
+                    {% csrf_token %}
+                    <p>对照参考答案后，请自评这道简答题。</p>
+                    <div class="self-assess-actions">
+                        <button type="submit" name="result" value="1" class="btn btn-primary btn-sm">
+                            <i class="bi bi-check-lg"></i> 我答对了
+                        </button>
+                        <button type="submit" name="result" value="0" class="btn btn-danger-soft btn-sm">
+                            <i class="bi bi-x-lg"></i> 我答错了
+                        </button>
+                    </div>
+                </form>
+            {% endif %}
+
+            {% if entry.display.explanation_html %}
+                <div class="explanation-box">
+                    <h3><i class="bi bi-lightbulb"></i> 解析</h3>
+                    <div class="markdown-body">{{ entry.display.explanation_html|safe }}</div>
+                </div>
+            {% endif %}
+        </div>
+    {% empty %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+            <h2>这份试卷没有题目</h2>
+            <p>请在管理后台检查试卷设置。</p>
+        </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,31 @@
+.admin-markdown-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 4px 0 6px;
+}
+
+.admin-markdown-upload-btn {
+    border: 1px solid #cfd8dc;
+    border-radius: 6px;
+    background: #f7fafb;
+    color: #24443f;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 5px 10px;
+}
+
+.admin-markdown-upload-btn:hover {
+    background: #e8f4f1;
+    border-color: #8bbdb2;
+}
+
+.admin-markdown-upload-btn:disabled {
+    cursor: wait;
+    opacity: 0.65;
+}
+
+textarea.admin-markdown {
+    font-family: var(--font-family-monospace, ui-monospace, SFMono-Regular, Consolas, monospace);
+    line-height: 1.6;
+}

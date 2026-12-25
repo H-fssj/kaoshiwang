@@ -1,0 +1,62 @@
+{% extends "study/base.html" %}
+{% load study_tags %}
+
+{% block title %}错题本 · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="page-eyebrow">Review</p>
+        <h1 class="page-title">错题本</h1>
+        <p class="page-subtitle">答错的题会自动收集到这里。答对不会自动移除，需要你确认已经掌握后手动移出。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-primary" href="{% url 'practice_setup' %}?source=wrongbook">
+            <i class="bi bi-play-fill"></i> 只练错题
+        </a>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title">共 {{ total_count }} 道错题</h2>
+            <p class="panel-subtitle">按最近一次答错时间排序。</p>
+        </div>
+    </div>
+    {% if total_count %}
+        <div class="list-stack">
+            {% for entry in page_obj %}
+                <div class="panel question-list-card">
+                    {% include "study/partials/question_meta.html" with question=entry.question %}
+                    <p class="question-excerpt">{{ entry.question.stem|plain_text:110 }}</p>
+                    <div class="question-list-footer">
+                        <span><i class="bi bi-exclamation-circle"></i> 答错 {{ entry.wrong_count }} 次</span>
+                        <span>最近答错 {{ entry.last_wrong_at|date:"m月d日 H:i" }}</span>
+                        {% if entry.last_correct_at %}
+                            <span>最近答对 {{ entry.last_correct_at|date:"m月d日 H:i" }}</span>
+                        {% endif %}
+                        {% if not entry.question.is_active %}
+                            <span class="subtle-pill">已停用</span>
+                        {% endif %}
+                        <form method="post" action="{% url 'wrongbook_remove' entry.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-ghost" data-confirm="确定把这题移出错题本吗？">
+                                <i class="bi bi-check2"></i> 标记已掌握
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% include "study/partials/pagination.html" %}
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-emoji-smile"></i></div>
+            <h2>错题本是空的</h2>
+            <p>练习或考试中答错的题目会自动出现在这里，现在可以放心继续刷题。</p>
+            <a class="btn btn-primary" href="{% url 'practice_setup' %}">开始练习</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

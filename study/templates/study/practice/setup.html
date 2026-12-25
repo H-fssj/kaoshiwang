@@ -1,0 +1,113 @@
+{% extends "study/base.html" %}
+
+{% block title %}开始练习 · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="page-eyebrow">Practice</p>
+        <h1 class="page-title">开始一组练习</h1>
+        <p class="page-subtitle">从题库、错题本或收藏里抽题，按分类、标签和题型筛选。提交后立即反馈并自动收集错题。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-primary" href="{% url 'wrongbook' %}">
+            <i class="bi bi-journal-x"></i> 错题本
+        </a>
+        <a class="btn btn-outline-primary" href="{% url 'favorites' %}">
+            <i class="bi bi-star"></i> 收藏
+        </a>
+    </div>
+</div>
+
+<div class="panel form-panel">
+    {% if form.non_field_errors %}
+        <div class="alert alert-danger" role="alert">
+            {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post" action="{% url 'practice_setup' %}">
+        {% csrf_token %}
+
+        <div class="mb-4">
+            <label class="form-label">{{ form.source.label }}</label>
+            <div class="choice-grid">
+                {% for radio in form.source %}
+                    <label class="choice-card">
+                        {{ radio.tag }}
+                        <span class="choice-number"><i class="bi {% if radio.data.value == 'wrongbook' %}bi-journal-x{% elif radio.data.value == 'favorites' %}bi-star{% else %}bi-collection{% endif %}"></i></span>
+                        <span class="choice-card-body">
+                            <span class="choice-card-title">{{ radio.choice_label }}</span>
+                            <span class="choice-card-note">
+                                {% if radio.data.value == 'wrongbook' %}{{ wrongbook_count }} 道错题可练
+                                {% elif radio.data.value == 'favorites' %}{{ favorites_count }} 道收藏可练
+                                {% else %}{{ bank_count }} 道启用题目{% endif %}
+                            </span>
+                        </span>
+                    </label>
+                {% endfor %}
+            </div>
+            {% if form.source.errors %}<div class="field-error">{{ form.source.errors|join:"；" }}</div>{% endif %}
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-5">
+                <label class="form-label" for="{{ form.category.id_for_label }}">{{ form.category.label }}</label>
+                {{ form.category }}
+                {% if form.category.errors %}<div class="field-error">{{ form.category.errors|join:"；" }}</div>{% endif %}
+            </div>
+            <div class="col-md-7">
+                <label class="form-label" for="{{ form.tags.id_for_label }}">{{ form.tags.label }}</label>
+                {{ form.tags }}
+                <div class="helptext">{{ form.tags.help_text }}</div>
+                {% if form.tags.errors %}<div class="field-error">{{ form.tags.errors|join:"；" }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <label class="form-label">{{ form.types.label }}</label>
+            <div class="pill-checks">
+                {% for checkbox in form.types %}
+                    <label class="pill-check">
+                        {{ checkbox.tag }}
+                        <span>{{ checkbox.choice_label }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+            {% if form.types.errors %}<div class="field-error">{{ form.types.errors|join:"；" }}</div>{% endif %}
+        </div>
+
+        <div class="row g-4">
+            <div class="col-lg-7">
+                <label class="form-label">{{ form.mode.label }}</label>
+                <div class="choice-grid">
+                    {% for radio in form.mode %}
+                        <label class="choice-card">
+                            {{ radio.tag }}
+                            <span class="choice-number"><i class="bi {% if radio.data.value == 'random' %}bi-shuffle{% else %}bi-list-ol{% endif %}"></i></span>
+                            <span class="choice-card-body">
+                                <span class="choice-card-title">{{ radio.choice_label }}</span>
+                                <span class="choice-card-note">{% if radio.data.value == 'random' %}随机打乱本组题目{% else %}按题库顺序依次练习{% endif %}</span>
+                            </span>
+                        </label>
+                    {% endfor %}
+                </div>
+                {% if form.mode.errors %}<div class="field-error">{{ form.mode.errors|join:"；" }}</div>{% endif %}
+            </div>
+            <div class="col-lg-5">
+                <label class="form-label" for="{{ form.limit.id_for_label }}">{{ form.limit.label }}</label>
+                {{ form.limit }}
+                <div class="helptext">{{ form.limit.help_text }}</div>
+                {% if form.limit.errors %}<div class="field-error">{{ form.limit.errors|join:"；" }}</div>{% endif %}
+            </div>
+        </div>
+
+        <div class="answer-actions">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-play-fill"></i> 开始练习
+            </button>
+            <span class="practice-shortcut-note">练习过程中可以随时跳过题目；简答题需对照参考答案自评。</span>
+        </div>
+    </form>
+</div>
+{% endblock %}

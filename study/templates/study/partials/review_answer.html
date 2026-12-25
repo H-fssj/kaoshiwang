@@ -1,0 +1,52 @@
+{% load study_tags %}
+{% if display.type == "single" or display.type == "multiple" or display.type == "true_false" %}
+    <div class="option-list">
+        {% for option in display.options %}
+            <div class="option-card review {% if option.is_correct %}is-correct{% elif option.selected %}is-selected-wrong{% endif %}">
+                {% if display.type != "true_false" %}
+                    <span class="option-marker">{{ option.label }}</span>
+                {% endif %}
+                <span class="option-text">{{ option.text_html|safe }}</span>
+                {% if option.is_correct %}<span class="option-flag correct">正确答案</span>{% endif %}
+                {% if option.selected %}<span class="option-flag selected">你的选择</span>{% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% elif display.type == "fill" %}
+    <div class="fill-grid">
+        {% for blank in display.blanks %}
+            <div class="blank-answer">
+                <span class="blank-answer-label">第 {{ blank.index }} 空</span>
+                <span class="blank-answer-value">{{ blank.value|default:"未填写" }}</span>
+                {% if blank.accepted %}
+                    <span class="blank-answer-accepted">参考答案：{{ blank.accepted|join:" / " }}</span>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+{% elif display.type == "short" %}
+    <div class="user-answer-box">
+        <h3>你的作答</h3>
+        {% if display.short_text %}
+            <div class="markdown-body">{{ display.short_text|markdown }}</div>
+        {% endif %}
+        {% if display.short_images %}
+            <div class="user-answer-images">
+                {% for image in display.short_images %}
+                    <img src="{{ image }}" alt="作答图片">
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% if not display.short_text and not display.short_images %}
+            <div class="empty-answer">未作答</div>
+        {% endif %}
+    </div>
+    <div class="reference-box">
+        <h3><i class="bi bi-bookmark-check"></i> 参考答案</h3>
+        {% if display.reference_answer_html %}
+            <div class="markdown-body">{{ display.reference_answer_html|safe }}</div>
+        {% else %}
+            <div class="empty-answer">未填写参考答案</div>
+        {% endif %}
+    </div>
+{% endif %}

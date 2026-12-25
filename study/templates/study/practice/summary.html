@@ -1,0 +1,104 @@
+{% extends "study/base.html" %}
+{% load study_tags %}
+
+{% block title %}练习小结 · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="page-eyebrow">Summary</p>
+        <h1 class="page-title">本轮练习小结</h1>
+        <p class="page-subtitle">{{ session.get_source_display }} · {{ session.get_mode_display }}练习 · 开始于 {{ session.created_at|date:"m月d日 H:i" }}</p>
+    </div>
+    <div class="page-actions">
+        {% if not completed %}
+            <a class="btn btn-primary" href="{% url 'practice_run' session.pk %}">继续练习</a>
+        {% else %}
+            <a class="btn btn-primary" href="{% url 'practice_setup' %}"><i class="bi bi-plus-lg"></i> 再练一组</a>
+            <a class="btn btn-outline-primary" href="{% url 'wrongbook' %}"><i class="bi bi-journal-x"></i> 错题本</a>
+        {% endif %}
+    </div>
+</div>
+
+{% if not completed %}
+    <div class="alert alert-warning" role="status">
+        本轮还没有完成，当前进度 {{ session.current_index }} / {{ session.total_questions }} 题。
+    </div>
+{% endif %}
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <span class="stat-icon"><i class="bi bi-list-check"></i></span>
+        <div>
+            <div class="stat-label">本轮题数</div>
+            <div class="stat-value">{{ session.total_questions }}</div>
+            <div class="stat-note">跳过 {{ skipped }} 题</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <span class="stat-icon blue"><i class="bi bi-pencil"></i></span>
+        <div>
+            <div class="stat-label">已作答</div>
+            <div class="stat-value">{{ attempts|length }}</div>
+            <div class="stat-note">含待自评 {{ pending }} 题</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <span class="stat-icon gold"><i class="bi bi-check2-circle"></i></span>
+        <div>
+            <div class="stat-label">正确</div>
+            <div class="stat-value">{{ correct }}</div>
+            <div class="stat-note">错误 {{ wrong }} 题</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <span class="stat-icon coral"><i class="bi bi-bullseye"></i></span>
+        <div>
+            <div class="stat-label">正确率</div>
+            <div class="stat-value">{% if accuracy is not None %}{{ accuracy }}%{% else %}—{% endif %}</div>
+            <div class="stat-note">按已判定题目计算</div>
+        </div>
+    </div>
+</div>
+
+<div class="panel section-gap">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title">本轮作答明细</h2>
+            <p class="panel-subtitle">做错的题已经自动加入错题本。</p>
+        </div>
+        <a class="btn btn-sm btn-soft" href="{% url 'stats' %}">查看学习统计</a>
+    </div>
+    {% if attempts %}
+        <div class="list-stack">
+            {% for attempt in attempts %}
+                <div class="list-row">
+                    <span class="list-row-icon {% if attempt.is_correct is False %}coral{% endif %}">
+                        <i class="bi {% if attempt.is_correct is True %}bi-check-circle{% elif attempt.is_correct is False %}bi-x-circle{% else %}bi-hourglass-split{% endif %}"></i>
+                    </span>
+                    <div class="list-row-main">
+                        <h3 class="list-row-title">{{ attempt.question.stem|plain_text:90 }}</h3>
+                        <div class="list-row-meta">
+                            <span class="badge-type type-{{ attempt.question.type }}">{{ attempt.question.get_type_display }}</span>
+                            <span>{{ attempt.question.category.name }}</span>
+                            {% if attempt.is_correct is True %}
+                                <span class="subtle-pill good">正确</span>
+                            {% elif attempt.is_correct is False %}
+                                <span class="subtle-pill bad">错误</span>
+                            {% else %}
+                                <span class="subtle-pill warn">待自评</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-inbox"></i></div>
+            <h2>还没有作答记录</h2>
+            <p>本次练习的题目都被跳过了，可以重新开始一组。</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,110 @@
+{% extends "study/base.html" %}
+
+{% block title %}设置与备份 · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="page-eyebrow">Settings</p>
+        <h1 class="page-title">设置与备份</h1>
+        <p class="page-subtitle">修改访问密码，下载完整备份，或查看服务器上的历史备份。</p>
+    </div>
+</div>
+
+<div class="two-column">
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title"><i class="bi bi-key"></i> 修改访问密码</h2>
+                <p class="panel-subtitle">修改后当前会话不会退出。</p>
+            </div>
+        </div>
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-danger" role="alert">
+                {% for error in form.non_field_errors %}{{ error }}{% if not forloop.last %}<br>{% endif %}{% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" action="{% url 'settings' %}">
+            {% csrf_token %}
+            <div class="mb-3">
+                <label class="form-label" for="{{ form.old_password.id_for_label }}">{{ form.old_password.label }}</label>
+                {{ form.old_password }}
+                {% if form.old_password.errors %}<div class="field-error">{{ form.old_password.errors|join:"；" }}</div>{% endif %}
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="{{ form.new_password1.id_for_label }}">{{ form.new_password1.label }}</label>
+                {{ form.new_password1 }}
+                <div class="helptext">{{ form.new_password1.help_text }}</div>
+                {% if form.new_password1.errors %}<div class="field-error">{{ form.new_password1.errors|join:"；" }}</div>{% endif %}
+            </div>
+            <div class="mb-3">
+                <label class="form-label" for="{{ form.new_password2.id_for_label }}">{{ form.new_password2.label }}</label>
+                {{ form.new_password2 }}
+                {% if form.new_password2.errors %}<div class="field-error">{{ form.new_password2.errors|join:"；" }}</div>{% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary">保存新密码</button>
+        </form>
+
+        <div class="side-note section-gap">
+            请使用至少 8 位、不易猜测的访问密码。若站点暴露到公网，请同时启用 HTTPS，并考虑通过防火墙或私有网络限制访问来源。
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title"><i class="bi bi-shield-check"></i> 数据备份</h2>
+                <p class="panel-subtitle">备份包含 SQLite 数据库和全部图片。</p>
+            </div>
+        </div>
+
+        <p class="form-note">
+            创建后会下载一个 zip 文件，并同时保存在服务器的备份目录中。建议定期把备份文件复制到另一台设备。
+        </p>
+
+        <form method="post" action="{% url 'backup_download' %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-download"></i> 创建并下载完整备份
+            </button>
+        </form>
+
+        <div class="mt-3">
+            <div class="info-tile">
+                <div class="info-tile-label">服务器备份目录</div>
+                <div class="info-tile-value" style="font-family: var(--font-mono); font-size: .82rem; overflow-wrap: anywhere;">{{ backup_root }}</div>
+            </div>
+            <div class="info-tile mt-2">
+                <div class="info-tile-label">数据目录</div>
+                <div class="info-tile-value" style="font-family: var(--font-mono); font-size: .82rem; overflow-wrap: anywhere;">{{ data_dir }}</div>
+            </div>
+        </div>
+
+        <div class="section-gap">
+            <h3 class="panel-title">历史备份</h3>
+            {% if backups %}
+                <div class="backup-list mt-2">
+                    {% for backup in backups %}
+                        <div class="backup-row">
+                            <i class="bi bi-file-earmark-zip"></i>
+                            <div class="backup-row-main">
+                                <div class="backup-name">{{ backup.name }}</div>
+                                <div class="backup-meta">{{ backup.size_mb }} MB · {{ backup.modified_at|date:"Y-m-d H:i" }}</div>
+                            </div>
+                            <a class="btn btn-sm btn-soft" href="{% url 'backup_file' backup.name %}">下载</a>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted mb-0 mt-2">还没有备份文件。点击上方按钮创建第一份备份。</p>
+            {% endif %}
+        </div>
+
+        <div class="side-note mt-3">
+            恢复备份需要先停止网站服务。请把备份 zip 放到数据目录可访问的位置，并按 README 中的恢复步骤操作；恢复前系统会先为当前数据再创建一份备份。
+        </div>
+    </div>
+</div>
+{% endblock %}

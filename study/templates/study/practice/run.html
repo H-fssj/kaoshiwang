@@ -1,0 +1,116 @@
+{% extends "study/base.html" %}
+
+{% block title %}练习 · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="practice-shell">
+    <a class="back-link" href="{% url 'practice_setup' %}"><i class="bi bi-arrow-left"></i> 返回练习设置</a>
+
+    <div class="practice-topline">
+        <span>{{ session.get_source_display }} · {{ session.get_mode_display }}练习</span>
+        <span>第 {{ session.current_index|add:1 }} / {{ session.total_questions }} 题</span>
+    </div>
+    <div class="practice-progress">
+        <div class="progress" role="progressbar" aria-label="练习进度" aria-valuenow="{{ progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: {{ progress_percent }}%"></div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            {% include "study/partials/question_meta.html" with question=question %}
+            {% include "study/partials/favorite_button.html" with question=question is_favorite=is_favorite next=request.get_full_path %}
+        </div>
+
+        <div class="question-stem markdown-body">{{ display.stem_html|safe }}</div>
+
+        {% if state == "answer" %}
+            {% if answer_error %}
+                <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-circle"></i> {{ answer_error }}</div>
+            {% endif %}
+
+            <form method="post" action="{% url 'practice_answer' session.pk %}" enctype="multipart/form-data" novalidate>
+                {% csrf_token %}
+                {% include "study/partials/answer_fields.html" with display=display question=question %}
+                <div class="answer-actions">
+                    <div class="answer-actions-main">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-check2-circle"></i>
+                            {% if question.type == "short" %}提交并查看参考答案{% else %}提交答案{% endif %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+
+            <form method="post" action="{% url 'practice_skip' session.pk %}" class="mt-2">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-ghost" data-confirm="跳过本题后将不计入本次练习记录，确定跳过吗？">
+                    <i class="bi bi-skip-forward"></i> 跳过本题
+                </button>
+            </form>
+
+        {% elif state == "pending" %}
+            <div class="feedback-banner pending" role="status">
+                <i class="bi bi-hourglass-split"></i>
+                <div>
+                    <p class="feedback-title">已提交，请对照参考答案自评</p>
+                    <p class="feedback-note">自评结果会决定是否进入错题本，并计入学习统计。</p>
+                </div>
+            </div>
+
+            {% include "study/partials/review_answer.html" with display=display %}
+
+            <form method="post" action="{% url 'practice_self_assess' session.pk %}" class="self-assess-box">
+                {% csrf_token %}
+                <p>对照参考答案后，你认为自己答对了吗？</p>
+                <div class="self-assess-actions">
+                    <button type="submit" name="result" value="1" class="btn btn-primary btn-sm">
+                        <i class="bi bi-check-lg"></i> 我答对了
+                    </button>
+                    <button type="submit" name="result" value="0" class="btn btn-danger-soft btn-sm">
+                        <i class="bi bi-x-lg"></i> 我答错了
+                    </button>
+                </div>
+            </form>
+
+        {% elif state == "review" %}
+            <div class="feedback-banner {% if attempt.is_correct %}correct{% else %}wrong{% endif %}" role="status">
+                <i class="bi {% if attempt.is_correct %}bi-check-circle-fill{% else %}bi-x-circle-fill{% endif %}"></i>
+                <div>
+                    <p class="feedback-title">
+                        {% if question.type == "short" %}
+                            {% if attempt.is_correct %}自评：答对了{% else %}自评：答错了{% endif %}
+                        {% else %}
+                            {% if attempt.is_correct %}回答正确{% else %}回答错误{% endif %}
+                        {% endif %}
+                    </p>
+                    <p class="feedback-note">
+                        {% if attempt.is_correct %}继续保持，下一题见。{% else %}已自动加入错题本，之后可以在错题本里重做。{% endif %}
+                    </p>
+                </div>
+            </div>
+
+            {% include "study/partials/review_answer.html" with display=display %}
+
+            {% if display.explanation_html %}
+                <div class="explanation-box">
+                    <h3><i class="bi bi-lightbulb"></i> 解析</h3>
+                    <div class="markdown-body">{{ display.explanation_html|safe }}</div>
+                </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'practice_next' session.pk %}" class="answer-actions">
+                {% csrf_token %}
+                <div class="answer-actions-main"></div>
+                <button type="submit" class="btn btn-primary">
+                    {% if session.current_index|add:1 == session.total_questions %}
+                        完成本轮小结 <i class="bi bi-flag"></i>
+                    {% else %}
+                        下一题 <i class="bi bi-arrow-right"></i>
+                    {% endif %}
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

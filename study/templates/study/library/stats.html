@@ -1,0 +1,260 @@
+{% extends "study/base.html" %}
+{% load study_tags %}
+
+{% block title %}学习统计 · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="page-eyebrow">Insights</p>
+        <h1 class="page-title">学习统计</h1>
+        <p class="page-subtitle">这里展示练习作答的覆盖情况、正确率和近期节奏。考试记录单独列在下方。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-primary" href="{% url 'wrongbook' %}">
+            <i class="bi bi-journal-x"></i> 复习错题
+        </a>
+        <a class="btn btn-primary" href="{% url 'practice_setup' %}">开始练习</a>
+    </div>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <span class="stat-icon"><i class="bi bi-collection"></i></span>
+        <div>
+            <div class="stat-label">已练题数</div>
+            <div class="stat-value">{{ overview.attempted_questions }}<span class="muted" style="font-size: .95rem; font-weight: 500;"> / {{ overview.total_questions }}</span></div>
+            <div class="stat-note">覆盖 {{ overview.covered_percent }}% 的启用题目</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <span class="stat-icon blue"><i class="bi bi-pencil"></i></span>
+        <div>
+            <div class="stat-label">总作答次数</div>
+            <div class="stat-value">{{ overview.total_attempts }}</div>
+            <div class="stat-note">含练习作答</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <span class="stat-icon gold"><i class="bi bi-bullseye"></i></span>
+        <div>
+            <div class="stat-label">正确率</div>
+            <div class="stat-value">{% if overview.graded_attempts %}{{ overview.accuracy }}%{% else %}—{% endif %}</div>
+            <div class="stat-note">已判定 {{ overview.graded_attempts }} 次</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <span class="stat-icon coral"><i class="bi bi-journal-x"></i></span>
+        <div>
+            <div class="stat-label">错题本</div>
+            <div class="stat-value">{{ overview.wrongbook_count }}</div>
+            <div class="stat-note">收藏 {{ overview.favorites_count }} 题</div>
+        </div>
+    </div>
+</div>
+
+{% if overview.graded_attempts %}
+    <div class="panel section-gap">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">总体练习进度</h2>
+                <p class="panel-subtitle">已练题目占启用题库的比例。</p>
+            </div>
+            <span class="subtle-pill good">{{ overview.covered_percent }}%</span>
+        </div>
+        <div class="progress" role="progressbar" aria-label="题库覆盖率" aria-valuenow="{{ overview.covered_percent }}" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-bar" style="width: {{ overview.covered_percent }}%"></div>
+        </div>
+    </div>
+{% endif %}
+
+<div class="two-column section-gap">
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">最近 14 天练习</h2>
+                <p class="panel-subtitle">按每天提交的作答次数统计。</p>
+            </div>
+        </div>
+        <div class="chart-wrap">
+            <div class="chart-bars" role="img" aria-label="最近 14 天练习次数柱状图">
+                {% for item in daily_stats %}
+                    <div class="chart-column">
+                        <span class="chart-count">{{ item.count }}</span>
+                        <div class="chart-bar-track">
+                            <div class="chart-bar {% if not item.count %}zero{% endif %}" style="height: {{ item.percent }}%"></div>
+                        </div>
+                        <span class="chart-label">{{ item.label }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">按题型</h2>
+                <p class="panel-subtitle">看看哪类题型更需要加强。</p>
+            </div>
+        </div>
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>题型</th>
+                        <th class="num">已练 / 题目</th>
+                        <th class="num">正确率</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in type_stats %}
+                        <tr>
+                            <td><span class="badge-type type-{{ row.value }}">{{ row.name }}</span></td>
+                            <td class="num">{{ row.attempted_questions }} / {{ row.total_questions }}</td>
+                            <td class="num">{% if row.graded %}{{ row.accuracy }}%{% else %}—{% endif %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="panel section-gap">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title">分类掌握情况</h2>
+            <p class="panel-subtitle">按题库分类统计已练题数和正确率。</p>
+        </div>
+    </div>
+    {% if category_stats %}
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>分类</th>
+                        <th class="num">题量</th>
+                        <th class="num">已练</th>
+                        <th class="num">练习次数</th>
+                        <th>正确率</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in category_stats %}
+                        <tr>
+                            <td>{{ row.name }}</td>
+                            <td class="num">{{ row.total_questions }}</td>
+                            <td class="num">{{ row.attempted_questions }}</td>
+                            <td class="num">{{ row.attempts }}</td>
+                            <td style="min-width: 140px;">
+                                {% if row.graded %}
+                                    <div class="d-flex align-items-center gap-2">
+                                        <div class="progress" style="height: 6px; width: 80px;">
+                                            <div class="progress-bar" style="width: {{ row.accuracy }}%"></div>
+                                        </div>
+                                        <span class="num">{{ row.accuracy }}%</span>
+                                    </div>
+                                {% else %}
+                                    <span class="muted">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-pie-chart"></i></div>
+            <h2>还没有分类统计</h2>
+            <p>导入题目并开始练习后，这里会显示各分类的掌握情况。</p>
+        </div>
+    {% endif %}
+</div>
+
+<div class="two-column section-gap">
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">最近练习</h2>
+                <p class="panel-subtitle">共 {{ overview.practice_sessions }} 组练习。</p>
+            </div>
+            <a class="btn btn-sm btn-soft" href="{% url 'practice_setup' %}">开始练习</a>
+        </div>
+        {% if recent_sessions %}
+            <div class="list-stack">
+                {% for session in recent_sessions %}
+                    <div class="list-row">
+                        <span class="list-row-icon"><i class="bi bi-pencil"></i></span>
+                        <div class="list-row-main">
+                            <h3 class="list-row-title">{{ session.get_source_display }} · {{ session.get_mode_display }}</h3>
+                            <div class="list-row-meta">
+                                <span>进度 {{ session.current_index }} / {{ session.total_questions }}</span>
+                                <span>{{ session.created_at|date:"m月d日 H:i" }}</span>
+                                {% if session.is_complete %}
+                                    <span class="subtle-pill good">已完成</span>
+                                {% else %}
+                                    <span class="subtle-pill warn">进行中</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="list-row-action">
+                            {% if session.is_complete %}
+                                <a class="btn btn-sm btn-ghost" href="{% url 'practice_summary' session.pk %}">小结</a>
+                            {% else %}
+                                <a class="btn btn-sm btn-soft" href="{% url 'practice_run' session.pk %}">继续</a>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i class="bi bi-pencil"></i></div>
+                <h2>还没有练习记录</h2>
+                <p>开始第一组练习后，这里会出现记录。</p>
+            </div>
+        {% endif %}
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">最近考试</h2>
+                <p class="panel-subtitle">考试结果单独记录。</p>
+            </div>
+            <a class="btn btn-sm btn-soft" href="{% url 'exam_list' %}">全部考试</a>
+        </div>
+        {% if recent_exams %}
+            <div class="list-stack">
+                {% for entry in recent_exams %}
+                    <div class="list-row">
+                        <span class="list-row-icon gold"><i class="bi bi-file-earmark-text"></i></span>
+                        <div class="list-row-main">
+                            <h3 class="list-row-title">{{ entry.session.title }}</h3>
+                            <div class="list-row-meta">
+                                <span>{{ entry.session.submitted_at|date:"m月d日 H:i" }}</span>
+                                {% if entry.pending %}
+                                    <span class="subtle-pill warn">待自评 {{ entry.pending }}</span>
+                                {% else %}
+                                    <span class="subtle-pill good">已评完</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="list-row-action">
+                            <a class="btn btn-sm btn-ghost" href="{% url 'exam_result' entry.session.pk %}">{{ entry.session.earned_points }}/{{ entry.session.total_points }} 分</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon"><i class="bi bi-clock-history"></i></div>
+                <h2>还没有考试记录</h2>
+                <p>在管理后台建好试卷后，可以开始一场限时模拟考试。</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

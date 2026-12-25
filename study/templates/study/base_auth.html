@@ -1,0 +1,21 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>{% block title %}{{ APP_NAME }}{% endblock %}</title>
+    <link rel="icon" href="{% static 'study/img/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+    <link rel="stylesheet" href="{% static 'study/css/app.css' %}">
+</head>
+<body class="auth-body">
+    <div class="auth-wrap">
+        {% block content %}{% endblock %}
+        <div class="auth-footer">{{ APP_NAME }} · v{{ APP_VERSION }}</div>
+    </div>
+    <script src="{% static 'study/js/app.js' %}"></script>
+</body>
+</html>

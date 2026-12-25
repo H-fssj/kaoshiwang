@@ -1,0 +1,121 @@
+{% extends "study/base.html" %}
+
+{% block title %}导入题库 · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="page-eyebrow">Import</p>
+        <h1 class="page-title">导入题库</h1>
+        <p class="page-subtitle">上传 Excel / CSV 题目。系统会先全量校验并展示预览，确认后才会写入题库；任何一行有错误都不会部分导入。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-primary" href="{% url 'import_template' %}?format=xlsx">
+            <i class="bi bi-file-earmark-excel"></i> 下载 Excel 模板
+        </a>
+        <a class="btn btn-soft" href="{% url 'import_template' %}?format=csv">
+            <i class="bi bi-filetype-csv"></i> 下载 CSV 模板
+        </a>
+    </div>
+</div>
+
+<div class="two-column">
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">上传导入文件</h2>
+                <p class="panel-subtitle">上传后会进入预览页，确认无误再入库。</p>
+            </div>
+        </div>
+        <form method="post" enctype="multipart/form-data" action="{% url 'import_upload' %}">
+            {% csrf_token %}
+            <div class="drop-zone">
+                <i class="bi bi-cloud-arrow-up"></i>
+                <p>选择题目文件或包含表格与图片的 zip 包</p>
+                <input type="file" name="file" class="form-control" accept=".zip,.xlsx,.csv" required>
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-upload"></i> 上传并校验
+                </button>
+            </div>
+            <p class="form-note mt-3 mb-0">
+                上限：{{ max_upload_mb }} MB、{{ max_rows }} 题、最多显示 {{ max_errors }} 条错误。
+                有图片时请上传 zip；Excel 内嵌图片不会自动解析。
+            </p>
+        </form>
+
+        <div class="import-instruction section-gap">
+            <div class="import-instruction-item">
+                <span class="step">1</span>
+                <div><strong>准备表格</strong><span>按模板填写题型、题干、选项、答案、参考答案、解析、分类和标签。</span></div>
+            </div>
+            <div class="import-instruction-item">
+                <span class="step">2</span>
+                <div><strong>打包图片</strong><span>在文本中写 Markdown 图片引用，把图片放进与表格同目录的 images 文件夹。</span></div>
+            </div>
+            <div class="import-instruction-item">
+                <span class="step">3</span>
+                <div><strong>预览确认</strong><span>预检通过后展示统计和样例；确认后在一个事务中写入全部题目。</span></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">图片与答案格式</h2>
+                <p class="panel-subtitle">导入前先了解这几条规则。</p>
+            </div>
+        </div>
+        <div class="side-note">
+            <p class="mb-2">图片放在 zip 内的 <code>images/</code> 文件夹，表格中的任意文本列可写：</p>
+            <pre class="mb-2" style="white-space: pre-wrap; font-size: .78rem; background: #112d28; color: #eaf4f0; padding: 10px; border-radius: 10px;">![图1](images/q1.png)</pre>
+            <p class="mb-2"><strong>答案写法：</strong>单选 <code>A</code>；多选 <code>ABD</code>；判断 <code>对</code> / <code>错</code>；填空多空用 <code>||</code> 分隔、同一空多个写法用 <code>|</code> 分隔，如 <code>北京|Beijing||上海</code>。</p>
+            <p class="mb-0"><strong>简答题：</strong>参考答案写在“参考答案”列；导入后由你自己对照自评。选择“多选题”时至少需要两个正确选项。</p>
+        </div>
+        <div class="mt-3">
+            <a class="btn btn-sm btn-soft" href="{% url 'import_template' %}?format=xlsx"><i class="bi bi-download"></i> 下载带填写说明的 Excel 模板</a>
+        </div>
+    </div>
+</div>
+
+<div class="panel section-gap">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title">最近导入记录</h2>
+            <p class="panel-subtitle">保留最近的导入批次，方便回看错误明细。</p>
+        </div>
+    </div>
+    {% if batches %}
+        <div class="table-scroll">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>文件</th>
+                        <th>状态</th>
+                        <th class="num">题目行数</th>
+                        <th class="num">已导入</th>
+                        <th class="num">错误</th>
+                        <th>时间</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for batch in batches %}
+                        <tr>
+                            <td>{{ batch.filename }}</td>
+                            <td><span class="status-badge {{ batch.status }}">{{ batch.get_status_display }}</span></td>
+                            <td class="num">{{ batch.total_rows }}</td>
+                            <td class="num">{{ batch.imported_count }}</td>
+                            <td class="num">{{ batch.error_count }}</td>
+                            <td>{{ batch.created_at|date:"m月d日 H:i" }}</td>
+                            <td class="text-end"><a class="btn btn-sm btn-ghost" href="{% url 'import_preview' batch.pk %}">查看 <i class="bi bi-arrow-right"></i></a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="muted mb-0">还没有导入记录。下载模板并填写后上传，第一条记录就会出现在这里。</p>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,142 @@
+{% extends "study/base.html" %}
+{% load study_tags %}
+
+{% block title %}模拟考试 · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+    <div>
+        <p class="page-eyebrow">Exams</p>
+        <h1 class="page-title">模拟考试</h1>
+        <p class="page-subtitle">按固定试卷进行限时考试。考试中可以暂存退出，但计时不会暂停；截止时系统会自动交卷。</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-primary" href="{% url 'admin:study_paper_add' %}" target="_blank" rel="noopener">
+            <i class="bi bi-plus-lg"></i> 新建试卷
+        </a>
+        <a class="btn btn-soft" href="{% url 'exam_list' %}">
+            <i class="bi bi-arrow-clockwise"></i> 刷新
+        </a>
+    </div>
+</div>
+
+{% if active_sessions %}
+    <div class="panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title"><i class="bi bi-play-circle"></i> 进行中的考试</h2>
+                <p class="panel-subtitle">刷新或暂存退出后，可以在这里继续。</p>
+            </div>
+        </div>
+        <div class="list-stack">
+            {% for exam in active_sessions %}
+                <div class="list-row">
+                    <span class="list-row-icon gold"><i class="bi bi-pencil"></i></span>
+                    <div class="list-row-main">
+                        <h3 class="list-row-title">{{ exam.title }}</h3>
+                        <div class="list-row-meta">
+                            <span>开始于 {{ exam.started_at|date:"m月d日 H:i" }}</span>
+                            <span>截止 {{ exam.deadline_at|date:"m月d日 H:i" }}</span>
+                            <span>共 {{ exam.question_count }} 题</span>
+                        </div>
+                    </div>
+                    <div class="list-row-action">
+                        <a class="btn btn-sm btn-primary" href="{% url 'exam_session' exam.pk %}">继续考试 <i class="bi bi-arrow-right"></i></a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+<div class="panel section-gap">
+    <div class="panel-header">
+        <div>
+            <h2 class="panel-title">可开始的试卷</h2>
+            <p class="panel-subtitle">试卷在管理后台手动选题、设置顺序和每题分值。</p>
+        </div>
+    </div>
+    {% if papers %}
+        <div class="list-stack">
+            {% for paper in papers %}
+                {% with active=active_by_paper|get_item:paper.id %}
+                    <div class="list-row">
+                        <span class="list-row-icon gold"><i class="bi bi-file-earmark-text"></i></span>
+                        <div class="list-row-main">
+                            <h3 class="list-row-title">{{ paper.title }}</h3>
+                            <div class="list-row-meta">
+                                <span><i class="bi bi-clock"></i> {{ paper.duration_minutes }} 分钟</span>
+                                <span><i class="bi bi-list-ol"></i> {{ paper.question_count }} 题</span>
+                                <span><i class="bi bi-award"></i> 满分 {{ paper.total_points }} 分</span>
+                            </div>
+                            {% if paper.description %}
+                                <p class="form-note mb-0 mt-1">{{ paper.description }}</p>
+                            {% endif %}
+                        </div>
+                        <div class="list-row-action">
+                            {% if active %}
+                                <a class="btn btn-sm btn-primary" href="{% url 'exam_session' active.pk %}">继续考试</a>
+                            {% elif paper.question_count %}
+                                <form method="post" action="{% url 'exam_start' paper.id %}">
+                                    {% csrf_token %}
+                                    <button type="submit" class="btn btn-sm btn-primary" data-confirm="开始后计时会立即启动，中途可暂存退出但计时不会暂停。确定现在开始吗？">
+                                        <i class="bi bi-play-fill"></i> 开始考试
+                                    </button>
+                                </form>
+                            {% else %}
+                                <span class="subtle-pill">还没有组题</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% endwith %}
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon"><i class="bi bi-file-earmark-plus"></i></div>
+            <h2>还没有试卷</h2>
+            <p>到管理后台的“试卷”里手动选几道题，设置顺序、分值和考试时长，保存后就能开始模拟考试。</p>
+            <a class="btn btn-primary" href="{% url 'admin:study_paper_add' %}" target="_blank" rel="noopener">去新建试卷</a>
+        </div>
+    {% endif %}
+</div>
+
+{% if page_obj.object_list %}
+    <div class="panel section-gap">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">考试记录</h2>
+                <p class="panel-subtitle">交卷后可以回看每题的对错、正确答案和解析。</p>
+            </div>
+        </div>
+        <div class="list-stack">
+            {% for exam in page_obj %}
+                <div class="list-row">
+                    <span class="list-row-icon"><i class="bi bi-check2-square"></i></span>
+                    <div class="list-row-main">
+                        <h3 class="list-row-title">{{ exam.title }}</h3>
+                        <div class="list-row-meta">
+                            <span>交卷于 {{ exam.submitted_at|date:"m月d日 H:i" }}</span>
+                            <span>{{ exam.question_count }} 题</span>
+                            {% if exam.pending_self_assessment_count %}
+                                <span class="subtle-pill warn">待自评 {{ exam.pending_self_assessment_count }} 题</span>
+                            {% else %}
+                                <span class="subtle-pill good">已评完</span>
+                            {% endif %}
+                            {% if exam.timed_out %}
+                                <span class="subtle-pill">超时交卷</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="list-row-action">
+                        <a class="btn btn-sm btn-outline-primary" href="{% url 'exam_result' exam.pk %}">
+                            {{ exam.earned_points }} / {{ exam.total_points }} 分 <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        {% include "study/partials/pagination.html" %}
+    </div>
+{% endif %}
+{% endblock %}

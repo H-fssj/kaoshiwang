@@ -1,0 +1,123 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN" data-bs-theme="light">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="description" content="{{ APP_NAME }} - 个人刷题空间">
+    <title>{% block title %}{{ APP_NAME }}{% endblock %}</title>
+    <link rel="icon" href="{% static 'study/img/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap/css/bootstrap.min.css' %}">
+    <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+    <link rel="stylesheet" href="{% static 'study/css/app.css' %}">
+    {% block head %}{% endblock %}
+</head>
+<body class="app-body">
+<a class="skip-link" href="#main-content">跳到正文</a>
+
+<header class="mobile-topbar">
+    <a class="brand" href="{% url 'home' %}">
+        <span class="brand-mark"><i class="bi bi-journal-check"></i></span>
+        <span class="brand-text">
+            <span class="brand-name">{{ APP_NAME }}</span>
+            <span class="brand-sub">个人刷题空间</span>
+        </span>
+    </a>
+    <button type="button" class="menu-toggle js-menu-toggle" aria-label="打开导航" aria-controls="app-sidebar" aria-expanded="false">
+        <i class="bi bi-list"></i>
+    </button>
+</header>
+
+<aside class="app-sidebar" id="app-sidebar" aria-label="主导航">
+    <div class="sidebar-head">
+        <a class="brand" href="{% url 'home' %}">
+            <span class="brand-mark"><i class="bi bi-journal-check"></i></span>
+            <span class="brand-text">
+                <span class="brand-name">{{ APP_NAME }}</span>
+                <span class="brand-sub">个人刷题空间</span>
+            </span>
+        </a>
+        <button type="button" class="side-sidebar-close js-menu-close" aria-label="关闭导航">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
+
+    <nav class="side-nav">
+        <div class="nav-section-label">学习</div>
+        <a class="side-link {% if nav_section == 'home' %}active{% endif %}" href="{% url 'home' %}">
+            <i class="bi bi-house-door"></i><span>首页</span>
+        </a>
+        <a class="side-link {% if nav_section == 'practice' %}active{% endif %}" href="{% url 'practice_setup' %}">
+            <i class="bi bi-pencil-square"></i><span>开始练习</span>
+        </a>
+        <a class="side-link {% if nav_section == 'wrongbook' %}active{% endif %}" href="{% url 'wrongbook' %}">
+            <i class="bi bi-journal-x"></i><span>错题本</span>
+        </a>
+        <a class="side-link {% if nav_section == 'favorites' %}active{% endif %}" href="{% url 'favorites' %}">
+            <i class="bi bi-star"></i><span>收藏</span>
+        </a>
+        <a class="side-link {% if nav_section == 'stats' %}active{% endif %}" href="{% url 'stats' %}">
+            <i class="bi bi-bar-chart-line"></i><span>学习统计</span>
+        </a>
+        <a class="side-link {% if nav_section == 'exams' %}active{% endif %}" href="{% url 'exam_list' %}">
+            <i class="bi bi-clock-history"></i><span>模拟考试</span>
+        </a>
+
+        <div class="nav-section-label">题库</div>
+        <a class="side-link {% if nav_section == 'imports' %}active{% endif %}" href="{% url 'import_upload' %}">
+            <i class="bi bi-cloud-upload"></i><span>导入题库</span>
+        </a>
+        <a class="side-link" href="{% url 'admin:index' %}" target="_blank" rel="noopener">
+            <i class="bi bi-sliders"></i><span>管理后台</span>
+        </a>
+
+        <div class="nav-section-label">系统</div>
+        <a class="side-link {% if nav_section == 'settings' %}active{% endif %}" href="{% url 'settings' %}">
+            <i class="bi bi-gear"></i><span>设置与备份</span>
+        </a>
+    </nav>
+
+    <div class="side-footer">
+        <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="side-link">
+                <i class="bi bi-box-arrow-right"></i><span>退出登录</span>
+            </button>
+        </form>
+        <div>{{ APP_NAME }} · v{{ APP_VERSION }}</div>
+        <div>单用户 · 数据保存在你自己的服务器</div>
+    </div>
+</aside>
+
+<div class="nav-overlay" aria-hidden="true"></div>
+
+<div class="app-main">
+    <main class="content-wrap" id="main-content">
+        {% if messages %}
+            <div class="mb-3" aria-live="polite">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="关闭"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="app-footer">
+        {{ APP_NAME }} v{{ APP_VERSION }} · 本站在你的服务器上运行
+    </footer>
+</div>
+
+<noscript>
+    <div class="alert alert-warning m-3">本站的倒计时、图片预览等功能需要启用 JavaScript。</div>
+</noscript>
+
+<script src="{% static 'vendor/bootstrap/js/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'vendor/htmx/htmx.min.js' %}"></script>
+<script src="{% static 'study/js/app.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,85 @@
+{% extends "study/base.html" %}
+{% load static %}
+
+{% block title %}考试中 · {{ session.title }} · {{ APP_NAME }}{% endblock %}
+
+{% block content %}
+<div class="exam-run-head">
+    <div>
+        <p class="page-eyebrow">Exam in progress</p>
+        <h1 class="exam-run-title">{{ session.title }}</h1>
+        <div class="exam-run-meta">
+            第 {{ current_order }} / {{ question_count }} 题 · 已答 {{ answered_count }} 题 · 本卷 {{ session.total_points }} 分
+        </div>
+    </div>
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <span class="exam-run-meta"><i class="bi bi-hourglass-split"></i> 剩余时间</span>
+        <span class="exam-timer" id="exam-timer" role="timer" aria-live="off">--:--</span>
+    </div>
+</div>
+
+<form id="exam-form" method="post" action="{% url 'exam_answer' session.pk current_order %}" enctype="multipart/form-data" data-remaining-seconds="{{ remaining_seconds }}" novalidate>
+    {% csrf_token %}
+    {% if error %}
+        <div class="alert alert-danger" role="alert"><i class="bi bi-exclamation-circle"></i> {{ error }}</div>
+    {% endif %}
+
+    <div class="panel">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            {% include "study/partials/question_meta.html" with question=question %}
+            <span class="meta-pill"><i class="bi bi-award"></i> 本题 {{ item.points }} 分</span>
+        </div>
+        <div class="question-stem markdown-body">{{ display.stem_html|safe }}</div>
+        {% include "study/partials/answer_fields.html" with display=display question=question %}
+
+        <div class="exam-actions">
+            <button type="submit" name="act" value="save" class="btn btn-outline-primary">
+                <i class="bi bi-bookmark-check"></i> 保存本题
+            </button>
+            {% if not is_first %}
+                <button type="submit" name="act" value="prev" class="btn btn-ghost">
+                    <i class="bi bi-arrow-left"></i> 上一题
+                </button>
+            {% endif %}
+            {% if not is_last %}
+                <button type="submit" name="act" value="next" class="btn btn-soft">
+                    下一题 <i class="bi bi-arrow-right"></i>
+                </button>
+            {% endif %}
+            <span class="spacer"></span>
+            <button type="submit" name="act" value="exit" class="btn btn-ghost">
+                保存并退出
+            </button>
+            <button type="submit" name="act" value="submit" class="btn btn-primary" data-confirm="确定现在交卷吗？交卷后不能修改答案，简答题可以交卷后自评。">
+                <i class="bi bi-flag"></i> 交卷
+            </button>
+        </div>
+    </div>
+
+    <div class="panel panel-tight exam-nav-panel">
+        <div class="panel-header">
+            <div>
+                <h2 class="panel-title">题目导航</h2>
+                <p class="panel-subtitle">点击题号会先保存当前题，再跳转。</p>
+            </div>
+            <span class="exam-run-meta">已答 {{ answered_count }} / {{ question_count }}</span>
+        </div>
+        <div class="exam-nav-grid">
+            {% for nav in nav_items %}
+                <button type="submit" name="goto" value="{{ nav.order }}" class="exam-nav-btn {% if nav.answered %}answered{% endif %} {% if nav.current %}current{% endif %}" aria-label="第 {{ nav.order }} 题" {% if nav.current %}aria-current="true"{% endif %}>
+                    {{ nav.order }}
+                </button>
+            {% endfor %}
+        </div>
+        <div class="exam-nav-legend">
+            <span><span class="legend-dot current"></span>当前题</span>
+            <span><span class="legend-dot answered"></span>已作答</span>
+            <span><span class="legend-dot"></span>未作答</span>
+        </div>
+    </div>
+</form>
+{% endblock %}
+
+{% block scripts %}
+    <script src="{% static 'study/js/exam.js' %}"></script>
+{% endblock %}
